@@ -1,3 +1,5 @@
+### v5.12.0
+* взаимодействие с `isp-admin-service` переведено с gRPC на HTTP
 ### v5.11.6
 * Логирование запросов на незнакомые locations — `warn` `request to unknown location` при включённом `logging.requestLogEnable`
 * Добавлена настройка `logging.skipLoggingPathPrefixes` — полное отключение логирования запросов для путей с префиксом из списка (лог запросов, `warn` об неизвестном эндпоинте, лог незнакомых locations)
