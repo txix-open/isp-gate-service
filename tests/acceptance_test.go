@@ -1,5 +1,5 @@
 // nolint:canonicalheader
-package tests_test
+package tests
 
 import (
 	"context"
