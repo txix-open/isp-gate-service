@@ -76,6 +76,9 @@ linters:
       - linters:
           - wrapcheck
         path: httperrors #отсутствует необходимость оборачивать ошибки
+      - linters:
+          - goconst
+        path: "tests/" # компонентные тесты: фикстуры и моки не выносим в константы
     paths:
       - third_party$
       - builtin$
