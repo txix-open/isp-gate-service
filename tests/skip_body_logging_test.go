@@ -16,6 +16,7 @@ import (
 	"github.com/txix-open/isp-kit/cluster"
 	"github.com/txix-open/isp-kit/grpc/client"
 	"github.com/txix-open/isp-kit/http/httpcli"
+	"github.com/txix-open/isp-kit/http/httpclix"
 	"github.com/txix-open/isp-kit/lb"
 	"github.com/txix-open/isp-kit/log"
 	"github.com/txix-open/isp-kit/test"
@@ -79,7 +80,7 @@ func (s *SkipBodyLoggingTestSuite) Test_KnownEndpoint_BodySkip_StrippedPrefix() 
 }
 
 // nolint:ireturn
-func (s *SkipBodyLoggingTestSuite) authDependencies(test *test.Test) (conf.Remote, *client.Client, *client.Client) {
+func (s *SkipBodyLoggingTestSuite) authDependencies(test *test.Test) (conf.Remote, *client.Client, *httpclix.ClientBalancer) {
 	config := conf.Remote{
 		Http: conf.Http{MaxRequestBodySizeInMb: 1, ProxyTimeoutInSec: 15},
 		Logging: conf.Logging{
@@ -97,9 +98,6 @@ func (s *SkipBodyLoggingTestSuite) authDependencies(test *test.Test) (conf.Remot
 			Authenticated: true,
 			ErrorReason:   "",
 			AuthData: &entity.AppAuthData{
-				SystemId:      1,
-				DomainId:      2,
-				ServiceId:     3,
 				ApplicationId: 4,
 				AppName:       "test",
 			},
@@ -108,16 +106,17 @@ func (s *SkipBodyLoggingTestSuite) authDependencies(test *test.Test) (conf.Remot
 		return entity.AuthorizeResponse{Authorized: true}
 	})
 
-	adminService, adminCli := grpct.NewMock(test)
-	adminService.Mock("admin/secure/authenticate", func(req entity.AdminAuthorizeRequest) entity.AdminAuthenticateResponse {
+	adminService := httpt.NewMock(test)
+	adminService.Mock(http.MethodPost, "/admin/secure/authenticate", func(req entity.AdminAuthorizeRequest) entity.AdminAuthenticateResponse {
 		return entity.AdminAuthenticateResponse{
 			Authenticated: true,
 			ErrorReason:   "",
 			AdminId:       1,
 		}
-	}).Mock("admin/secure/authorize", func(req entity.AdminAuthorizeRequest) entity.AdminAuthorizeResponse {
+	}).Mock(http.MethodPost, "/admin/secure/authorize", func(req entity.AdminAuthorizeRequest) entity.AdminAuthorizeResponse {
 		return entity.AdminAuthorizeResponse{Authorized: true}
 	})
+	adminCli := httpclix.NewClientBalancer([]string{adminService.BaseURL()})
 
 	return config, systemCli, adminCli
 }
