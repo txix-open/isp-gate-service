@@ -7,7 +7,6 @@ import (
 	"isp-gate-service/entity"
 
 	"github.com/txix-open/isp-kit/errors"
-	"github.com/txix-open/isp-kit/http/httpclix"
 	"github.com/txix-open/isp-kit/metrics/http_metrics"
 )
 
@@ -16,11 +15,15 @@ const (
 	adminAuthorize    = "admin/secure/authorize"
 )
 
-type Admin struct {
-	cli *httpclix.ClientBalancer
+type Invoker interface {
+	Invoke(ctx context.Context, method string, request any, response any) error
 }
 
-func NewAdmin(cli *httpclix.ClientBalancer) Admin {
+type Admin struct {
+	cli Invoker
+}
+
+func NewAdmin(cli Invoker) Admin {
 	return Admin{cli: cli}
 }
 
@@ -28,13 +31,14 @@ func (r Admin) Authenticate(ctx context.Context, token string) (*entity.AdminAut
 	ctx = http_metrics.ClientEndpointToContext(ctx, adminAuthenticate)
 
 	resp := entity.AdminAuthenticateResponse{}
-	err := r.cli.Post(adminAuthenticate).
-		JsonRequestBody(entity.AuthenticateRequest{Token: token}).
-		JsonResponseBody(&resp).
-		StatusCodeToError().
-		DoWithoutResponse(ctx)
+	err := r.cli.Invoke(
+		ctx,
+		adminAuthenticate,
+		&entity.AuthenticateRequest{Token: token},
+		&resp,
+	)
 	if err != nil {
-		return nil, errors.WithMessagef(err, "http client invoke %s", adminAuthenticate)
+		return nil, errors.WithMessagef(err, "client invoke %s", adminAuthenticate)
 	}
 	return &resp, nil
 }
@@ -43,13 +47,14 @@ func (r Admin) Authorize(ctx context.Context, adminId int, permission string) (b
 	ctx = http_metrics.ClientEndpointToContext(ctx, adminAuthorize)
 
 	resp := entity.AdminAuthorizeResponse{}
-	err := r.cli.Post(adminAuthorize).
-		JsonRequestBody(entity.AdminAuthorizeRequest{AdminId: adminId, Permission: permission}).
-		JsonResponseBody(&resp).
-		StatusCodeToError().
-		DoWithoutResponse(ctx)
+	err := r.cli.Invoke(
+		ctx,
+		adminAuthorize,
+		entity.AdminAuthorizeRequest{AdminId: adminId, Permission: permission},
+		&resp,
+	)
 	if err != nil {
-		return false, errors.WithMessagef(err, "http client invoke %s", adminAuthorize)
+		return false, errors.WithMessagef(err, "client invoke %s", adminAuthorize)
 	}
 	return resp.Authorized, nil
 }
