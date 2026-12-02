@@ -4,6 +4,7 @@ package tests
 import (
 	"context"
 	"encoding/base64"
+	"isp-gate-service/admin"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -24,7 +25,6 @@ import (
 	"github.com/txix-open/isp-kit/http/endpoint"
 	"github.com/txix-open/isp-kit/http/endpoint/httplog"
 	"github.com/txix-open/isp-kit/http/httpcli"
-	"github.com/txix-open/isp-kit/http/httpclix"
 	"github.com/txix-open/isp-kit/http/router"
 	"github.com/txix-open/isp-kit/test/fake"
 
@@ -572,7 +572,7 @@ func (s *HappyPathTestSuite) TestUserAuthorization_SkipAppAuth() { // nolint:fun
 }
 
 // nolint:ireturn
-func (s *HappyPathTestSuite) commonDependencies(test *test.Test) (conf.Remote, *client.Client, *httpclix.ClientBalancer) {
+func (s *HappyPathTestSuite) commonDependencies(test *test.Test) (conf.Remote, *client.Client, *admin.Client) {
 	config := conf.Remote{
 		Http: conf.Http{MaxRequestBodySizeInMb: 1, ProxyTimeoutInSec: 15},
 		Logging: conf.Logging{LogLevel: log.DebugLevel, RequestLogEnable: true, BodyLogEnable: true,
@@ -617,7 +617,9 @@ func (s *HappyPathTestSuite) commonDependencies(test *test.Test) (conf.Remote, *
 	adminMock := httptest.NewServer(adminMux)
 	adminUrl, err := url.Parse(adminMock.URL)
 	require.New(s.T()).NoError(err)
-	adminCli := httpclix.NewClientBalancer([]string{adminUrl.Host})
+	adminCli, err := admin.NewClient(conf.HttpProtocol)
+	require.New(s.T()).NoError(err)
+	adminCli.Upgrade([]string{adminUrl.Host})
 
 	return config, systemCli, adminCli
 }

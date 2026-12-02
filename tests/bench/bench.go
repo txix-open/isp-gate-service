@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"isp-gate-service/admin"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -20,7 +21,6 @@ import (
 	"github.com/txix-open/isp-kit/grpc/isp"
 	"github.com/txix-open/isp-kit/http/endpoint"
 	"github.com/txix-open/isp-kit/http/endpoint/httplog"
-	"github.com/txix-open/isp-kit/http/httpclix"
 	"github.com/txix-open/isp-kit/http/router"
 	"github.com/txix-open/isp-kit/log"
 )
@@ -97,7 +97,7 @@ func main() {
 	srv.ListenAndServe()
 }
 
-func NewAdminMock(logger log.Logger) *httpclix.ClientBalancer {
+func NewAdminMock(logger log.Logger) *admin.Client {
 	mux := router.New()
 	wrapper := endpoint.DefaultWrapper(logger, httplog.Noop())
 	mux.POST("/admin/secure/authenticate",
@@ -110,7 +110,10 @@ func NewAdminMock(logger log.Logger) *httpclix.ClientBalancer {
 		}))
 	mock := httptest.NewServer(mux)
 	u, _ := url.Parse(mock.URL)
-	return httpclix.NewClientBalancer([]string{u.Host})
+
+	adminCli, _ := admin.NewClient("http")
+	adminCli.Upgrade([]string{u.Host})
+	return adminCli
 }
 
 func TestServer(service isp.BackendServiceServer) (*grpc.Server, *client.Client) {

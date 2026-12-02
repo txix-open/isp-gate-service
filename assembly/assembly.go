@@ -2,6 +2,7 @@ package assembly
 
 import (
 	"context"
+	"isp-gate-service/admin"
 	"time"
 
 	"isp-gate-service/cache"
@@ -14,7 +15,6 @@ import (
 	"github.com/txix-open/isp-kit/errors"
 	"github.com/txix-open/isp-kit/grpc/client"
 	"github.com/txix-open/isp-kit/http"
-	"github.com/txix-open/isp-kit/http/httpclix"
 	"github.com/txix-open/isp-kit/lb"
 	"github.com/txix-open/isp-kit/log"
 )
@@ -31,7 +31,7 @@ type Assembly struct {
 	logger    *log.Adapter
 	routes    *routes.Routes
 	systemCli *client.Client
-	adminCli  *httpclix.ClientBalancer
+	adminCli  *admin.Client
 	lockerCli *client.Client
 	routerLb  *lb.RoundRobin
 
@@ -73,10 +73,18 @@ func New(boot *bootstrap.Bootstrap) (*Assembly, error) {
 	if err != nil {
 		return nil, errors.WithMessage(err, "create system cli")
 	}
-	adminCli := httpclix.DefaultWithBalancer(nil)
 	lockerCli, err := client.Default()
 	if err != nil {
 		return nil, errors.WithMessage(err, "create isp-lock-service client")
+	}
+
+	adminServiceProtocol := localConfig.AdminServiceProtocol
+	if adminServiceProtocol == "" {
+		adminServiceProtocol = conf.HttpProtocol
+	}
+	adminCli, err := admin.NewClient(adminServiceProtocol)
+	if err != nil {
+		return nil, errors.WithMessage(err, "create admin service client")
 	}
 
 	return &Assembly{
@@ -171,7 +179,7 @@ func (a *Assembly) Closers() []app.Closer {
 	for _, cliCloser := range a.grpcClientByModuleName {
 		closers = append(closers, cliCloser)
 	}
-	closers = append(closers, a.systemCli, a.lockerCli)
+	closers = append(closers, a.systemCli, a.lockerCli, a.adminCli)
 
 	return closers
 }
