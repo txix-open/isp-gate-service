@@ -1,11 +1,11 @@
 package assembly
 
 import (
+	"isp-gate-service/admin"
 	"net/http"
 	"strings"
 	"time"
 
-	"github.com/txix-open/isp-kit/http/httpclix"
 	"github.com/txix-open/isp-kit/metrics"
 	"github.com/txix-open/isp-kit/metrics/http_metrics"
 
@@ -30,7 +30,7 @@ type Locator struct {
 	httpHostManagerByModuleName map[string]*lb.RoundRobin
 	routes                      *routes.Routes
 	systemCli                   *client.Client
-	adminCli                    *httpclix.ClientBalancer
+	adminCli                    *admin.Client
 	lockerCli                   *client.Client
 	routerLb                    *lb.RoundRobin
 	usersAuthCache              *cache.Cache
@@ -42,7 +42,7 @@ func NewLocator(
 	httpHostManagerByModuleName map[string]*lb.RoundRobin,
 	routes *routes.Routes,
 	systemCli *client.Client,
-	adminCli *httpclix.ClientBalancer,
+	adminCli *admin.Client,
 	lockerCli *client.Client,
 	routerLb *lb.RoundRobin,
 	usersAuthCache *cache.Cache,

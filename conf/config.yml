@@ -17,7 +17,8 @@ logfile:
   maxBackups: 4
   compress: true
 
-adminServiceName: msp-admin-service
+adminServiceName: isp-admin-service
+adminServiceProtocol: http
 
 locations:
   - pathPrefix: /api

@@ -2,6 +2,7 @@ package tests
 
 import (
 	"context"
+	"isp-gate-service/admin"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -12,11 +13,11 @@ import (
 	"isp-gate-service/entity"
 	"isp-gate-service/routes"
 
+	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
 	"github.com/txix-open/isp-kit/cluster"
 	"github.com/txix-open/isp-kit/grpc/client"
 	"github.com/txix-open/isp-kit/http/httpcli"
-	"github.com/txix-open/isp-kit/http/httpclix"
 	"github.com/txix-open/isp-kit/lb"
 	"github.com/txix-open/isp-kit/log"
 	"github.com/txix-open/isp-kit/test"
@@ -80,7 +81,7 @@ func (s *SkipBodyLoggingTestSuite) Test_KnownEndpoint_BodySkip_StrippedPrefix() 
 }
 
 // nolint:ireturn
-func (s *SkipBodyLoggingTestSuite) authDependencies(test *test.Test) (conf.Remote, *client.Client, *httpclix.ClientBalancer) {
+func (s *SkipBodyLoggingTestSuite) authDependencies(test *test.Test) (conf.Remote, *client.Client, *admin.Client) {
 	config := conf.Remote{
 		Http: conf.Http{MaxRequestBodySizeInMb: 1, ProxyTimeoutInSec: 15},
 		Logging: conf.Logging{
@@ -116,7 +117,9 @@ func (s *SkipBodyLoggingTestSuite) authDependencies(test *test.Test) (conf.Remot
 	}).Mock(http.MethodPost, "/admin/secure/authorize", func(req entity.AdminAuthorizeRequest) entity.AdminAuthorizeResponse {
 		return entity.AdminAuthorizeResponse{Authorized: true}
 	})
-	adminCli := httpclix.NewClientBalancer([]string{adminService.BaseURL()})
+	adminCli, err := admin.NewClient(conf.HttpProtocol)
+	require.New(s.T()).NoError(err)
+	adminCli.Upgrade([]string{adminService.BaseURL()})
 
 	return config, systemCli, adminCli
 }

@@ -7,8 +7,9 @@ const (
 )
 
 type Local struct {
-	Locations        []Location
-	AdminServiceName string
+	Locations            []Location
+	AdminServiceName     string
+	AdminServiceProtocol string `validate:"omitempty,oneof=http grpc"`
 }
 
 type Location struct {
