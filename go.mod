@@ -11,7 +11,7 @@ require (
 	github.com/stretchr/testify v1.12.1
 	github.com/tomakado/websocketproxy v0.1.0
 	github.com/txix-open/etp/v3 v3.2.0
-	github.com/txix-open/isp-kit v1.76.0
+	github.com/txix-open/isp-kit v1.31.5-0.20261201094343-c048ccc52419
 	github.com/txix-open/jsonschema v1.3.0
 	go.uber.org/zap v1.28.0
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261118221215-c8830f628b3f
