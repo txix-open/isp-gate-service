@@ -32,6 +32,9 @@ locations:
   - pathPrefix: /api/kkd-storage-service
     protocol: http
     targetModule: kkd-storage-service
+  - pathPrefix: /api/kkd-flow-service
+    protocol: http
+    targetModule: kkd-flow-service
   - pathPrefix: /api
     protocol: grpc
     skipAuth: false
